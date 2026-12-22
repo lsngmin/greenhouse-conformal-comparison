@@ -173,7 +173,6 @@ def run_sim_one(args):
     df = pd.read_parquet(BASE / "predictions" / cid / model / f"seed{seed}" / "pred.parquet")
     ts, y, lo, hi = replay_spci(df, target, pd.Timestamp(cond["evaluation_start"]))
     periods = {
-        "first_24h": (ts >= cts) & (ts < cts + pd.Timedelta(hours=24)),
         "first_7d": (ts >= cts) & (ts < cts + pd.Timedelta(days=7)),
         "next_21d": (ts >= cts + pd.Timedelta(days=7)) & (ts < cts + pd.Timedelta(days=28)),
     }

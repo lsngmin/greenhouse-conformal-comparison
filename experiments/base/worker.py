@@ -11,10 +11,7 @@ import pandas as pd
 import torch
 from engine import replay,specs_from_params,metrics
 HERE=Path(__file__).resolve().parent;OUT=data_path('base');CP=Path(str(data_path('cp', '')))
-sys.path.insert(0,str(CP/'code'))
-sys.path.insert(0,str(HERE.parent/'rescp_v2'))
 from common import Samples,INP
-from time_contract import rolling_recovery
 torch.set_num_threads(1)
 MODELS=['lgbm','gru']
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -26,6 +23,7 @@ def saved_dir(source,model,seed):
     root=CP/'results_sim/pred' if source=='sim_baseline' else CP/'results'
     return root/source/model/f'seed{seed}'
 def original(source,model,seed):
+    if model not in MODELS:raise ValueError(model)
     path=saved_dir(source,model,seed)/'pred.csv';df=pd.read_csv(path,parse_dates=['ts'])
     npz=CP/('data_sim' if source=='sim_baseline' else 'data')/'samples'/f'{source}_samples.npz'
     with np.load(npz,allow_pickle=True) as z:available=pd.to_datetime(z['ts_train']).max()+pd.Timedelta(hours=1)
@@ -35,6 +33,7 @@ def original(source,model,seed):
     return eligible,first_cal,first_test,{'source':str(path),'source_sha256':sha(path),'model_available':str(available),'excluded_before_model_available':len(df)-len(eligible)}
 
 def forecaster(model,seed):
+    if model not in MODELS:raise ValueError(model)
     S=Samples(CP/'data_sim','sim_baseline');saved=saved_dir('sim_baseline',model,seed)
     if model=='lgbm':
         import lightgbm as lgb
@@ -129,34 +128,30 @@ def evaluate(job):
         first=pd.Timestamp(c['evaluation_start']);audit={'source':str(src),'source_sha256':sha(src)}
     else:df,_,first,audit=original(source,model,seed)
     assert pd.Timestamp(selected['selection_available'])<=first
-    specs=specs_from_params(selected['parameters'],ablations=bool(c))
+    specs=specs_from_params(selected['parameters'])
     cp=OUT/'checkpoints'/f"cp_{ident}_{model}_{seed}_{target}.pkl"
     identity=dict(source=audit['source_sha256'],selected=sha(selected_path),engine=sha(HERE/'engine.py'),first=str(first),target=target,condition=c)
     changes=c['change_at'] if c else None
     if c and not c['scale']:changes={md.replace('-','_')+'_':f"{c['year']}-{md}" for md in ['11-09','11-16','11-23']}
     frame,diag,init,_=replay(df,target,first,specs,True,changes,checkpoint_path=cp,identity=identity)
     parquet(out/'raw.parquet',frame);parquet(out/'diagnostics.parquet',diag)
-    periods={'all':np.ones(len(frame),dtype=bool)};recovery=[]
+    periods={'all':np.ones(len(frame),dtype=bool)}
     if c and c['change_at']:
         change=pd.Timestamp(c['change_at']);ts=frame.ts
         periods.update(pre=(ts>=change-pd.Timedelta(days=7))&(ts+pd.Timedelta(hours=1)<=change),
                        crossing=(ts<change)&(ts+pd.Timedelta(hours=1)>change),
                        early=(ts>=change)&(ts<change+pd.Timedelta(days=7)),
                        late=(ts>=change+pd.Timedelta(days=7))&(ts<change+pd.Timedelta(days=28)))
-        for s in specs:
-            name=s['name'];cov=((frame.y>=frame[name+'_lo'])&(frame.y<=frame[name+'_hi'])).astype(float)
-            f=pd.DataFrame({'covered':cov.to_numpy()},index=pd.DatetimeIndex(frame.ts))
-            recovery.append(dict(method=name,**rolling_recovery(f.loc[f.index>=change],change)))
     rows=[]
     for period,mask in periods.items():
         f=frame.loc[mask];res=(f.y-f.p).to_numpy()
         for s in specs:
-            rows.append(dict(period=period,method=s['name'],family='main' if s['name'] in ['swcp','aci','nexcp','dtaci','rescp'] else 'weight_ablation',
+            rows.append(dict(period=period,method=s['name'],family='main',
                              residual_mean=float(res.mean()),residual_sd=float(res.std()),residual_q05=float(np.quantile(res,.05)),residual_q95=float(np.quantile(res,.95)),**metrics(f,s['name'])))
-    result=dict(stage='evaluation',condition=ident,model=model,seed=seed,target=target,seconds=time.time()-t0,metrics=rows,recovery=recovery,audit=audit,initialization=init,
+    result=dict(stage='evaluation',condition=ident,model=model,seed=seed,target=target,seconds=time.time()-t0,metrics=rows,audit=audit,initialization=init,
                 n=len(frame),last_issued=str(frame.ts.max()),raw_sha256=sha(out/'raw.parquet'),diagnostics_sha256=sha(out/'diagnostics.parquet'),selected_sha256=sha(selected_path))
     write_json(done,result);cp.unlink(missing_ok=True);return result
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('stage',choices=['forecast','tune','evaluate']);p.add_argument('--job',required=True);a=p.parse_args()
-    result=globals()[a.stage](json.loads(a.job));print(json.dumps({k:v for k,v in result.items() if k not in ['metrics','recovery']}),flush=True)
+    result=globals()[a.stage](json.loads(a.job));print(json.dumps({k:v for k,v in result.items() if k not in ['metrics']}),flush=True)

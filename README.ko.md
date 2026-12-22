@@ -31,6 +31,8 @@
 
 구간 형태 비교에는 SWCP-sym, ResCP-sym, 시간 감쇠 가중 CP-asym, ACI-asym을 사용합니다. 반대 방향 변경 비교에도 ACI-asym을 포함합니다. 부록에서는 잔차 버퍼 크기, 변경 후 초기 누적 평가 구간, 기반 예측기별 결과를 다룹니다.
 
+실험별 범위와 대응하는 논문 표는 [paper_scope.json](experiments/paper_scope.json)에 정리했습니다. 재현에 필요한 학습 및 검증 자료와 저장된 모델도 포함합니다.
+
 ## 시작하기
 
 ### 1. 저장소 내려받기
@@ -44,7 +46,7 @@ cd greenhouse-conformal-comparison
 
 ### 2. 실행 환경 준비
 
-환경 파일에는 실험에 사용한 Linux Conda 환경이 기록되어 있습니다. 예측과 보정에는 `rescp`를, 시뮬레이션 궤적 생성에는 `glgym`을 사용합니다.
+환경 파일에는 실험에 사용한 Linux Conda 환경에서 미사용 xLSTM 패키지를 제외한 구성이 기록되어 있습니다. 예측과 보정에는 `rescp`를, 시뮬레이션 궤적 생성에는 `glgym`을 사용합니다.
 
 ```bash
 conda env create -f environment_rescp.yml
@@ -74,6 +76,7 @@ export RESCP_DATA_ROOT=/absolute/path/to/data_archive
 
 ```bash
 conda activate rescp
+python experiments/verify_scope.py
 python experiments/verify_release.py
 ```
 

@@ -14,7 +14,7 @@ torch.set_num_threads(1)
 HERE=Path(__file__).resolve().parent
 OUT=data_path('base')
 d=pd.read_csv(str(data_path('cp', 'results_sim/pred/sim_baseline/lgbm/seed0/pred.csv')),parse_dates=['ts']).iloc[5:2700].reset_index(drop=True)
-first=d.loc[d.split=='test','ts'].iloc[0];specs=specs_from_params(dict(gamma=.01,**{'lambda':.99},temperature=.3),True)
+first=d.loc[d.split=='test','ts'].iloc[0];specs=specs_from_params(dict(gamma=.01,**{'lambda':.99},temperature=.3))
 cp=OUT/'checkpoints/test_driver.pkl';cp.unlink(missing_ok=True)
 t0=time.time();f,diag,_,_=replay(d,'T',first,specs,True,checkpoint_path=cp,identity='test')
 bundle=pickle.loads(cp.read_bytes());assert len(bundle['engine'].pending)==6
@@ -43,5 +43,5 @@ keep=f.ts<=cutoff
 assert f.loc[keep,f.columns!='y'].equals(h.loc[keep,h.columns!='y']) and diag.loc[keep].equals(hd.loc[keep])
 cp.unlink()
 result=dict(passed=True,seconds=time.time()-t0,actual_saved_predictions=len(d),evaluation_issuances=len(f),full_buffer_eviction=True,disk_resume_pending_count=6,
-            resumed_intervals_diagnostics_bitwise_equal=True,swcp_independent_oracle_equal=True,aci_delayed_feedback_independent_oracle_equal=True,all_eight_variants_future_invariant_at_full_buffer=True)
+            resumed_intervals_diagnostics_bitwise_equal=True,swcp_independent_oracle_equal=True,aci_delayed_feedback_independent_oracle_equal=True,all_five_methods_future_invariant_at_full_buffer=True)
 (OUT/'production_engine_validation.json').write_text(json.dumps(result,indent=2));print(json.dumps(result),flush=True)

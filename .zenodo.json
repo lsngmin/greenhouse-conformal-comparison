@@ -14,7 +14,7 @@
     }
   ],
   "version": "2.0.0",
-  "description": "Companion code for the final submission manuscript. Compares SWCP, ACI, time-decay CP, DtACI, ResCP, and SPCI using fixed LightGBM and GRU predictors, measured greenhouse data, and 72 paired bidirectional control-change scenarios with 60-minute residual confirmation. Includes interval-shape comparisons and the reported supplementary analyses.",
+  "description": "Companion code for the final submission manuscript. Compares SWCP, ACI, time-decay CP, DtACI, ResCP, and SPCI using fixed LightGBM and GRU predictors, measured greenhouse data, and 72 paired bidirectional control-change scenarios with 60-minute residual confirmation. Includes interval-shape comparisons and the reported supplementary analyses. The release is restricted to the final manuscript and its appendices. Includes required training and validation artifacts, a paper-scope map, and result verification scripts.",
   "keywords": [
     "conformal prediction",
     "greenhouse",

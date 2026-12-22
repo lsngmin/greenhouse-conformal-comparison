@@ -1,10 +1,6 @@
-"""Modification 11 & 20(ESS): Buffer size W sensitivity (144, 500, 1000 vs 2000)
-and target coverage level sensitivity (80%, 95% vs 90%) on simulation change conditions.
-
-Also extracts the completed 25-seed RNG sensitivity summary from rescp_rng_20261125.
-Uses shared reservoir state replay and 20 workers for fast full-scale evaluation.
+"""Buffer-size comparison for SWCP and ResCP at 90% target coverage.
+ACI-asym is evaluated by extra/check_aci_asym_sensitivity.py.
 """
-
 from pathlib import Path as _ReleasePath
 import sys as _release_sys
 _release_sys.path.insert(0, str(_ReleasePath(__file__).resolve().parents[1]))
@@ -22,24 +18,12 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(code_path('experiments/base', '')))
-from engine import HOUR, TENMIN, GAMMAS, reservoir_parameters, nexcp_quantile, dt_quantiles, dt_beta
+from engine import HOUR, reservoir_parameters
 from worker import original
 
 BASE = Path(str(data_path('base', '')))
 OUT = Path(str(data_path('additional', 'phase2_mod11')))
 OUT.mkdir(parents=True, exist_ok=True)
-
-
-def dt_update_alpha(alphas, weights, issued_alphas, beta, alpha):
-    eta = math.sqrt(3 * (math.log(2 * 8 * 500) + 1) / (500 * ((1.0 - alpha) ** 2) * (alpha ** 2)))
-    u = beta - issued_alphas
-    losses = alpha * u - np.minimum(u, 0.0)
-    logw = np.log(weights) - eta * losses
-    logw -= logw.max()
-    w = np.exp(logw)
-    w = w / w.sum()
-    w = 0.999 * w + 0.001 / len(w)
-    return alphas + GAMMAS * (alpha - (issued_alphas > beta)), w / w.sum()
 
 
 def compute_reservoir_stream(df, target, evaluation_start):
@@ -82,14 +66,9 @@ def replay_config(ts, ns, first, y, p, issue_states, matured_events, window, alp
     residuals = deque(maxlen=window)
     states = deque(maxlen=window)
     times = deque(maxlen=window)
-    pending_int = {}
-    pending_dt = {}
-
-    aci_clip_lo = min(0.005, alpha / 10.0)
-    aci_clip_hi = min(0.5, max(0.5, 2.5 * alpha))
-    aci_state = {s["name"]: alpha for s in specs if s["kind"] == "aci"}
-    dt_state = {s["name"]: (np.full(8, alpha), np.full(8, 1.0 / 8.0)) for s in specs if s["kind"] == "dtaci"}
-    gens = {s["name"]: torch.Generator(device="cpu").manual_seed(0) for s in specs if s["kind"] in ["rescp", "time_only"]}
+    if alpha != 0.10 or any(s["kind"] not in ["swcp", "rescp"] for s in specs):
+        raise ValueError("The paper buffer comparison uses SWCP/ResCP at 90% coverage.")
+    gens = {s["name"]: torch.Generator(device="cpu").manual_seed(0) for s in specs if s["kind"] == "rescp"}
 
     nq = 100
     beta = np.linspace(0.001, alpha - 0.001, nq)
@@ -100,25 +79,12 @@ def replay_config(ts, ns, first, y, p, issue_states, matured_events, window, alp
     n_eval = len(ts) - first
     out_lo = {s["name"]: np.empty(n_eval, dtype=float) for s in specs}
     out_hi = {s["name"]: np.empty(n_eval, dtype=float) for s in specs}
-    out_ess = {s["name"]: np.empty(n_eval, dtype=float) for s in specs if s["kind"] in ["rescp", "time_only"]}
+    out_ess = {s["name"]: np.empty(n_eval, dtype=float) for s in specs if s["kind"] == "rescp"}
 
     spec_map = {s["name"]: s for s in specs}
 
     for k in range(len(ts)):
         for issued_ns, r_val, st in matured_events[k]:
-            if issued_ns in pending_int:
-                ints = pending_int.pop(issued_ns)
-                for name, a in aci_state.items():
-                    if name in ints:
-                        lo, hi = ints[name]
-                        aci_state[name] = float(np.clip(a + spec_map[name]["gamma"] * (alpha - float(r_val < lo or r_val > hi)), aci_clip_lo, aci_clip_hi))
-            if issued_ns in pending_dt:
-                dts = pending_dt.pop(issued_ns)
-                for name, (alphas, weights) in dt_state.items():
-                    if name in dts:
-                        old = dts[name]
-                        b = dt_beta(old["scores"], abs(r_val))
-                        dt_state[name] = dt_update_alpha(alphas, weights, old["alphas"], b, alpha)
             if st is not None:
                 residuals.append(r_val)
                 states.append(st)
@@ -132,7 +98,7 @@ def replay_config(ts, ns, first, y, p, issue_states, matured_events, window, alp
             n_buf = len(rb)
             tt = np.asarray(times, dtype=np.int64)
             sortedabs = np.sort(absrb)
-            need_torch = any(s["kind"] in ["rescp", "time_only"] for s in specs)
+            need_torch = any(s["kind"] == "rescp" for s in specs)
             if need_torch:
                 rt = torch.as_tensor(rb, dtype=torch.float32)
                 linear = torch.arange(1, n_buf + 1, dtype=torch.float32)
@@ -150,32 +116,10 @@ def replay_config(ts, ns, first, y, p, issue_states, matured_events, window, alp
                     qs = np.quantile(rb, probs_swcp)
                     j = int(np.argmin(qs[nq:] - qs[:nq]))
                     lo, hi = float(qs[j]), float(qs[nq + j])
-                elif kind == "aci":
-                    a = aci_state[name]
-                    level = min(1.0, np.ceil((n_buf + 1) * (1.0 - a)) / n_buf)
-                    z = float(np.quantile(absrb, level))
-                    lo, hi = -z, z
-                elif kind == "nexcp":
-                    z, _, _ = nexcp_quantile(absrb, tt, now_ns, s["lambda"], alpha=alpha)
-                    lo, hi = -z, z
-                elif kind == "dtaci":
-                    a, w = dt_state[name]
-                    mean_a = float(w @ a)
-                    qs = dt_quantiles(sortedabs, np.r_[mean_a, a])
-                    z = float(qs[0])
-                    lo, hi = -z, z
-                    dts_now[name] = {"scores": sortedabs.copy(), "alphas": a.copy()}
                 elif kind == "rescp":
                     sim = torch.softmax(cos / s["temperature"], dim=0)
                     w = sim * linear
                     w = w / w.sum()
-                    out_ess[name][idx] = float(1.0 / torch.sum(w * w))
-                    samples = rt[torch.multinomial(w, 2000, replacement=True, generator=gens[name])]
-                    qs = torch.quantile(samples, torch.cat([lb, ub]))
-                    j = int(torch.argmin(qs[nq:] - qs[:nq]))
-                    lo, hi = float(qs[j]), float(qs[nq + j])
-                elif kind == "time_only":
-                    w = linear / linear.sum()
                     out_ess[name][idx] = float(1.0 / torch.sum(w * w))
                     samples = rt[torch.multinomial(w, 2000, replacement=True, generator=gens[name])]
                     qs = torch.quantile(samples, torch.cat([lb, ub]))
@@ -188,9 +132,6 @@ def replay_config(ts, ns, first, y, p, issue_states, matured_events, window, alp
                 out_lo[name][idx] = p[k] + lo
                 out_hi[name][idx] = p[k] + hi
 
-            pending_int[now_ns] = ints_now
-            if dts_now:
-                pending_dt[now_ns] = dts_now
 
     return ts[first:], y[first:], out_lo, out_hi, out_ess
 
@@ -216,9 +157,7 @@ def eval_arr(y, lo, hi, alpha):
 
 
 def cand_specs():
-    specs = [{"name": "swcp", "kind": "swcp"}, {"name": "dtaci", "kind": "dtaci"}]
-    specs += [{"name": f"aci_{i}", "kind": "aci", "gamma": v} for i, v in enumerate([0.001, 0.005, 0.01, 0.05])]
-    specs += [{"name": f"nexcp_{i}", "kind": "nexcp", "lambda": v} for i, v in enumerate([0.95, 0.98, 0.99, 0.995, 0.999])]
+    specs = [{"name": "swcp", "kind": "swcp"}]
     specs += [{"name": f"rescp_{i}", "kind": "rescp", "temperature": v} for i, v in enumerate([0.1, 0.3, 1.0, 3.0])]
     return specs
 
@@ -229,8 +168,6 @@ CONFIGS = [
     ("W144_a10", 144, 0.10),
     ("W500_a10", 500, 0.10),
     ("W1000_a10", 1000, 0.10),
-    ("W2000_a20", 2000, 0.20),  # 80% target
-    ("W2000_a05", 2000, 0.05),  # 95% target
 ]
 
 
@@ -262,7 +199,7 @@ def select_params(tune_df):
     selected = {}
     for (tag, model, target), g in tune_df.groupby(["tag", "model", "target"]):
         alpha = float(g["alpha"].iloc[0])
-        thresh = (1.0 - alpha) * 100.0 - 1.0  # 79% for 80%, 89% for 90%, 94% for 95%
+        thresh = (1.0 - alpha) * 100.0 - 1.0  # 89% selection threshold
         avg = g.groupby(["order", "name", "kind"], sort=False).agg(
             cov=("cov", "mean"),
             width_sel=("width_sel", lambda s: np.inf if np.any(np.isinf(s)) else float(np.mean(s))),
@@ -270,7 +207,7 @@ def select_params(tune_df):
         ).reset_index()
         spec_map = {r["name"]: r["spec"] for _, r in g.drop_duplicates("name").iterrows()}
         chosen = {}
-        for kind in ["aci", "nexcp", "rescp"]:
+        for kind in ["rescp"]:
             sub = avg[avg["kind"] == kind].to_dict("records")
             valid = [r for r in sub if r["cov"] >= thresh]
             if valid:
@@ -279,8 +216,6 @@ def select_params(tune_df):
                 best = min(sub, key=lambda r: (-r["cov"], r["is_sel"], r["width_sel"], r["order"]))
             chosen[kind] = spec_map[best["name"]]
         selected[(tag, model, target)] = {
-            "gamma": chosen["aci"]["gamma"],
-            "lambda": chosen["nexcp"]["lambda"],
             "temperature": chosen["rescp"]["temperature"],
         }
     return selected
@@ -302,15 +237,10 @@ def eval_sim_one(args):
         p_cfg = sel_for_mt[tag]
         specs = [
             {"name": "swcp", "kind": "swcp"},
-            {"name": "aci", "kind": "aci", "gamma": p_cfg["gamma"]},
-            {"name": "nexcp", "kind": "nexcp", "lambda": p_cfg["lambda"]},
-            {"name": "dtaci", "kind": "dtaci"},
             {"name": "rescp", "kind": "rescp", "temperature": p_cfg["temperature"]},
-            {"name": "time_only", "kind": "time_only"},
         ]
         ts_ev, y_ev, out_lo, out_hi, out_ess = replay_config(*stream, win, alpha, specs)
         periods = {
-            "first_24h": (ts_ev >= cts) & (ts_ev < cts + pd.Timedelta(hours=24)),
             "first_7d": (ts_ev >= cts) & (ts_ev < cts + pd.Timedelta(days=7)),
             "next_21d": (ts_ev >= cts + pd.Timedelta(days=7)) & (ts_ev < cts + pd.Timedelta(days=28)),
         }
@@ -333,7 +263,7 @@ def main():
     t0 = time.time()
     # 1. Tune on 2010 sim_baseline (2 models x 5 seeds x 2 targets = 20 jobs)
     tune_jobs = [(m, s, t) for m in ["lgbm", "gru"] for s in range(5) for t in ["T", "RH"]]
-    print(f"Running {len(tune_jobs)} tuning jobs (5 configs each) across 20 workers...", flush=True)
+    print(f"Running {len(tune_jobs)} tuning jobs (3 configs each) across 20 workers...", flush=True)
     tune_rows = []
     with ProcessPoolExecutor(max_workers=20) as ex:
         for f in as_completed([ex.submit(tune_one, j) for j in tune_jobs]):
@@ -366,6 +296,7 @@ def main():
 
     # Merge with baseline W=2000, alpha=0.10 from Phase 1
     p1 = pd.read_csv(str(data_path('additional', 'phase1/mod8_sim_per_run.csv')))
+    p1 = p1[p1["method"].isin(["swcp", "rescp"])].copy()
     p1_ref = p1.rename(columns={"cov_all": "cov", "width_finite_mean": "width_fin", "is_finite_mean": "is_fin", "unbounded_pct": "unb_pct"})
     p1_ref["tag"] = "W2000_a10"
     p1_ref["window"] = 2000
@@ -380,19 +311,7 @@ def main():
     w_sum = w_df.groupby(["target", "period", "window", "method"], sort=False)[["cov", "width_fin", "is_fin", "unb_pct", "ess_mean"]].mean().reset_index()
     w_sum.to_csv(OUT / "mod11_buffer_W_summary.csv", index=False)
 
-    # Summary for Alpha sensitivity (W=2000)
-    a_df = pd.concat([
-        df[df["window"] == 2000][["alpha", "target", "period", "method", "cov", "width_fin", "is_fin", "unb_pct"]],
-        p1_ref[["alpha", "target", "period", "method", "cov", "width_fin", "is_fin", "unb_pct"]],
-    ], ignore_index=True)
-    a_sum = a_df.groupby(["target", "period", "alpha", "method"], sort=False)[["cov", "width_fin", "is_fin", "unb_pct"]].mean().reset_index()
-    a_sum.to_csv(OUT / "mod11_alpha_summary.csv", index=False)
-
-    print("\n=== MOD 11: BUFFER SIZE W SENSITIVITY (First 7 days, alpha=0.10) ===")
-    print(w_sum[w_sum["period"] == "first_7d"].round(2).to_string(index=False))
-
-    print("\n=== MOD 11: TARGET COVERAGE (1-alpha) SENSITIVITY (First 7 days, W=2000) ===")
-    print(a_sum[a_sum["period"] == "first_7d"].round(2).to_string(index=False))
+    print(w_sum.round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

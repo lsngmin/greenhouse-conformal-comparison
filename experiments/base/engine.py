@@ -1,4 +1,4 @@
-"""Five delayed calibrators and matched ablations; no future outcomes in state.
+"""Five delayed calibrators; no future outcomes in state.
 
 DtACI: deterministic mean expert of Gibbs/Candes Alg2; stale gradients and
 losses use the alpha and score distribution saved at issuance. Empirical CP
@@ -67,7 +67,7 @@ class Calibrators:
         self.residuals=deque(maxlen=window);self.states=deque(maxlen=window);self.times=deque(maxlen=window)
         self.pending={};self.aci={s['name']:.1 for s in specs if s['kind']=='aci'}
         self.dt={s['name']:(np.full(8,.1),np.full(8,1/8)) for s in specs if s['kind']=='dtaci'}
-        self.generators={s['name']:torch.Generator(device='cpu').manual_seed(0) for s in specs if s['kind'] in ['rescp','none_mc','time_only','similarity_only']}
+        self.generators={s['name']:torch.Generator(device='cpu').manual_seed(0) for s in specs if s['kind']=='rescp'}
         self.lb=torch.linspace(.001,.099,nq);self.ub=.9+self.lb;self.beta=np.linspace(.001,.099,nq)
         self.last_issue=None;self.last_maturity=None
 
@@ -125,7 +125,8 @@ class Calibrators:
                     diag[name+'_alpha']=mean_a;diag[name+'_mean_gamma']=float(w@GAMMAS)
                 else:
                     sim=torch.softmax(cos/spec.get('temperature',.3),dim=0)
-                    weights={'rescp':sim*linear,'none_mc':torch.ones_like(linear),'time_only':linear,'similarity_only':sim}[kind]
+                    assert kind=='rescp',kind
+                    weights=sim*linear
                     weights=weights/weights.sum()
                     samples=rt[torch.multinomial(weights,self.draws,replacement=True,generator=self.generators[name])]
                     qs=torch.quantile(samples,torch.cat([self.lb,self.ub]));j=torch.argmin(qs[self.nq:]-qs[:self.nq]);lo=float(qs[j]);hi=float(qs[self.nq+j])
@@ -148,12 +149,10 @@ class Calibrators:
     @staticmethod
     def restore(data):return pickle.loads(data)
 
-def specs_from_params(params,ablations=False):
+def specs_from_params(params):
     specs=[{'name':'swcp','kind':'swcp'},{'name':'aci','kind':'aci','gamma':params['gamma']},
            {'name':'nexcp','kind':'nexcp','lambda':params['lambda']},{'name':'dtaci','kind':'dtaci'},
            {'name':'rescp','kind':'rescp','temperature':params['temperature']}]
-    if ablations:
-        specs += [{'name':k,'kind':k,'temperature':params['temperature']} for k in ['none_mc','time_only','similarity_only']]
     return specs
 
 def replay(df,target,evaluation_start,specs,diagnostics=False,change=None,checkpoint_at=None,restore=False,checkpoint_path=None,identity=None):

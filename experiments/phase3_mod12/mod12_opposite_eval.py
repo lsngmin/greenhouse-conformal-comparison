@@ -99,7 +99,7 @@ def calibrate_one(args):
     df = pd.read_parquet(PRED_DIR / cid / model / f"seed{seed}" / "pred.parquet")
     first = pd.Timestamp(cond["evaluation_start"])
 
-    specs = specs_from_params(orig_params, ablations=False)
+    specs = specs_from_params(orig_params)
     frame, _, _, _ = replay(df, target, first, specs, diagnostics=False, change=cond["change_at"])
     frame_aa = replay_mod6(df, target, first, [{"name": "aci_asym", "kind": "aci_asym", "gamma": aci_asym_gamma}])
     frame["aci_asym_lo"] = frame_aa["aci_asym_lo"].to_numpy()
@@ -107,7 +107,6 @@ def calibrate_one(args):
 
     ts = pd.to_datetime(frame["ts"])
     periods = {
-        "first_24h": (ts >= cts) & (ts < cts + pd.Timedelta(hours=24)),
         "first_7d": (ts >= cts) & (ts < cts + pd.Timedelta(days=7)),
         "next_21d": (ts >= cts + pd.Timedelta(days=7)) & (ts < cts + pd.Timedelta(days=28)),
     }
@@ -159,15 +158,8 @@ def main():
     ].mean().reset_index()
     sum_all.to_csv(OUT / "mod12_opp_summary.csv", index=False)
 
-    sum_type = df[df["period"] == "first_7d"].groupby(["target", "type", "method"], sort=False)[
-        ["cov", "width_fin", "is_fin", "unb_pct", "lower_miss", "upper_miss", "res_mean"]
-    ].mean().reset_index()
-    sum_type.to_csv(OUT / "mod12_opp_by_type_first7d.csv", index=False)
-
     print("\n=== MOD 12: OPPOSITE-DIRECTION CONTROL CHANGES (2011+2012 Combined) ===")
     print(sum_all.round(2).to_string(index=False))
-    print("\n=== MOD 12: BY OPPOSITE CHANGE TYPE (First 7 days) ===")
-    print(sum_type.round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

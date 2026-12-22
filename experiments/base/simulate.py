@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 import casadi
 HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE.parent/'rescp_v2'))
 sys.path.insert(0,str(code_path('experiments/simulation', '')))
 from calendar_adapter import CalendarWeatherRepository,synchronize_clock
 from sim_common import make,ctx_of,record,RuleBasedController

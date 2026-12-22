@@ -1,0 +1,176 @@
+{
+  "manuscript": "Conformal Prediction under Greenhouse Operational Changes: A Comparative Study of Interval Calibration",
+  "predictors": [
+    "lgbm",
+    "gru"
+  ],
+  "model_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "targets": [
+    "T",
+    "RH"
+  ],
+  "target_coverage": 0.9,
+  "training_simulation_year": 2010,
+  "evaluation_simulation_years": [
+    2011,
+    2012
+  ],
+  "main_methods": [
+    "swcp",
+    "aci",
+    "nexcp",
+    "dtaci",
+    "rescp",
+    "spci"
+  ],
+  "experiments": [
+    {
+      "name": "measured",
+      "tables": [
+        6,
+        7,
+        13
+      ],
+      "datasets": [
+        "kangwon",
+        "agc1_ref"
+      ],
+      "methods": [
+        "swcp",
+        "aci",
+        "nexcp",
+        "dtaci",
+        "rescp",
+        "spci"
+      ]
+    },
+    {
+      "name": "default_direction",
+      "tables": [
+        8,
+        11
+      ],
+      "changed_conditions": 36,
+      "maintained_trajectories": 2,
+      "periods": [
+        "first_7d",
+        "next_21d"
+      ],
+      "methods": [
+        "swcp",
+        "aci",
+        "nexcp",
+        "dtaci",
+        "rescp",
+        "spci"
+      ]
+    },
+    {
+      "name": "interval_shape",
+      "tables": [
+        9,
+        14
+      ],
+      "changed_conditions": 36,
+      "periods": [
+        "first_7d",
+        "next_21d"
+      ],
+      "methods": [
+        "swcp",
+        "swcp_sym",
+        "aci",
+        "aci_asym",
+        "nexcp",
+        "nexcp_asym",
+        "rescp",
+        "rescp_sym"
+      ]
+    },
+    {
+      "name": "opposite_direction",
+      "tables": [
+        10
+      ],
+      "changed_conditions": 36,
+      "periods": [
+        "first_7d",
+        "next_21d"
+      ],
+      "methods": [
+        "swcp",
+        "aci",
+        "nexcp",
+        "dtaci",
+        "rescp",
+        "spci",
+        "aci_asym"
+      ]
+    },
+    {
+      "name": "buffer_size",
+      "tables": [
+        16
+      ],
+      "windows": [
+        144,
+        500,
+        1000,
+        2000
+      ],
+      "periods": [
+        "first_7d",
+        "next_21d"
+      ],
+      "methods": [
+        "swcp",
+        "aci_asym",
+        "rescp"
+      ]
+    },
+    {
+      "name": "early_windows",
+      "tables": [
+        17
+      ],
+      "window": 2000,
+      "periods": [
+        "post_1h",
+        "post_6h",
+        "post_24h",
+        "post_3d",
+        "post_7d"
+      ],
+      "methods": [
+        "swcp",
+        "aci",
+        "aci_asym",
+        "rescp"
+      ]
+    },
+    {
+      "name": "predictor_stratified",
+      "tables": [
+        18
+      ],
+      "periods": [
+        "first_7d",
+        "next_21d"
+      ],
+      "methods": [
+        "swcp",
+        "aci",
+        "aci_asym",
+        "rescp"
+      ]
+    }
+  ],
+  "supporting_data": "Training/validation inputs, model weights, fixed forecasts, calibration selections and paired maintained trajectories are retained for reproduction.",
+  "provenance": "Filtered from saved experiment outputs; retained numeric values and the six submitted PDFs are unchanged. No retraining or new scientific results are introduced."
+}

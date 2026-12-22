@@ -43,29 +43,3 @@ class MaturityQueue:
         result=np.arange(self.next_index,end)
         self.next_index=end
         return result
-
-def rolling_recovery(frame, change_at, threshold=.89, window_hours=24, sustained_hours=24, min_fraction=.9):
-    """Descriptive retrospective recovery. Windows contain only post-change issuances.
-
-    Return first qualifying window's exclusive end and later confirmation time.
-    A 24h window needs >=130/144 known outcome rows. Missing calendar positions
-    are retained. Every 10min endpoint for the next 24h must qualify.
-    """
-    start=pd.Timestamp(change_at)
-    d=frame.copy(); d.index=pd.DatetimeIndex(d.index)
-    if not d.index.is_unique: raise ValueError('Duplicate issue time')
-    d=d.loc[d.index>=start].sort_index()
-    if d.empty:return {'status':'insufficient_followup','onset':None,'confirmed_at':None}
-    idx=pd.date_range(start,d.index.max(),freq='10min')
-    d=d.reindex(idx); covered=d['covered'].astype(float)
-    nwin=int(window_hours*6); nconfirm=int(sustained_hours*6)+1
-    n=covered.rolling(nwin,min_periods=1).count()
-    cov=covered.rolling(nwin,min_periods=1).mean()
-    good=(cov>=threshold)&(n>=int(np.ceil(nwin*min_fraction)))
-    good.iloc[:nwin-1]=False
-    for j in range(nwin-1,len(good)-nconfirm+1):
-        if bool(good.iloc[j:j+nconfirm].all()):
-            window_end=idx[j]+STEP
-            return {'status':'maintained_from_first_complete_window' if j==nwin-1 else 'recovered','onset':str(window_end),'confirmed_at':str(idx[j+nconfirm-1]+HORIZON),'hours_from_change':float((window_end-start)/pd.Timedelta(hours=1)),
-                    'note':'confirmation includes horizon availability; descriptive, not a coverage guarantee'}
-    return {'status':'not_recovered_in_observed_followup','onset':None,'confirmed_at':None,'last_observed_issuance':str(idx[-1])}

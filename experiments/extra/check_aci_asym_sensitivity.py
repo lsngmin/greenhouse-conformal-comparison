@@ -135,6 +135,8 @@ def eval_one_job(args):
             "next_21d": (ns >= chg + 7 * 24 * HOUR) & (ns < chg + 28 * 24 * HOUR),
         }
         for pname, m in slices.items():
+            if window != 2000 and pname not in ["first_7d", "next_21d"]:
+                continue
             c, w, isc = metrics_slice(y, lo, hi, m)
             rows.append((window, target, pname, c, w, isc))
     return rows

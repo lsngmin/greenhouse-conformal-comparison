@@ -51,8 +51,8 @@ def fit_two(params, S, Xtr, Xva, seed):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="~/cp/data")
-    ap.add_argument("--out", default="~/cp/results")
+    ap.add_argument("--data", default=str(data_path("cp/data")))
+    ap.add_argument("--out", default=str(data_path("cp/results")))
     ap.add_argument("--name", required=True)
     ap.add_argument("--trials", type=int, default=50)
     a = ap.parse_args()

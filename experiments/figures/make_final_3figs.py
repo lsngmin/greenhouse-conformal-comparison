@@ -1,6 +1,6 @@
 """Generate final publication-grade IEEE Access figures:
 1. measured_lollipop_bars.pdf (VI.A: 4x2 horizontal lollipop + width bar chart)
-2. sim_timeseries_case.pdf    (VI.B: 3x1 real greenhouse time-series interval bands)
+2. sim_timeseries_case.pdf    (VI.B: 4x1 simulated greenhouse time-series interval bands)
 3. shape_dumbbell.pdf         (VI.C: 4x2 horizontal dumbbell chart, Sym -> Asym)
 """
 
@@ -9,6 +9,7 @@ import sys as _release_sys
 _release_sys.path.insert(0, str(_ReleasePath(__file__).resolve().parents[1]))
 from _paths import code_path, data_path
 import os
+import json
 os.environ["MPLCONFIGDIR"] = "/tmp/rescp_mpl_cache"
 
 from pathlib import Path
@@ -124,22 +125,32 @@ def make_fig_A():
 
 
 # ==============================================================================
-# FIG B (VI.B): 3x1 Real Greenhouse Time-Series Interval Bands
+# FIG B (VI.B): 4x1 Simulated Greenhouse Time-Series Interval Bands
 # ==============================================================================
 def make_fig_B():
     f = pd.read_parquet(EXP_BASE / "intervals/2011_11-09_combined_2/lgbm/seed0/RH/raw.parquet")
+    from mod6_sym_asym_experiment import replay_mod6
+    import torch
+    torch.set_num_threads(1)
+    predictions = pd.read_parquet(EXP_BASE / "predictions/2011_11-09_combined_2/lgbm/seed0/pred.parquet")
+    params = json.loads(data_path("additional/phase2_mod6/mod6_selected_params.json").read_text())
+    gamma = params["sim_baseline|lgbm|RH"]["gamma"]
+    asym = replay_mod6(predictions, "RH", pd.Timestamp("2011-11-02"),
+                       [{"name": "aci_asym", "kind": "aci_asym", "gamma": gamma}])
+    f = f.merge(asym[["ts", "aci_asym_lo", "aci_asym_hi"]], on="ts", validate="one_to_one")
     f["ts"] = pd.to_datetime(f["ts"])
     change = pd.Timestamp("2011-11-09 00:00:00")
     sub = f[(f["ts"] >= change - pd.Timedelta(days=1)) & (f["ts"] <= change + pd.Timedelta(days=4))].copy()
     sub["day"] = (sub["ts"] - change) / pd.Timedelta(days=1)
 
-    fig, axes = plt.subplots(3, 1, figsize=(7.16, 5.1), sharex=True, sharey=True)
+    fig, axes = plt.subplots(4, 1, figsize=(7.16, 6.4), sharex=True, sharey=True)
     fig.subplots_adjust(left=0.085, right=0.985, bottom=0.095, top=0.895, hspace=0.28)
 
     panels = [
         (axes[0], "swcp", "(a) SWCP", COLORS["swcp"]),
         (axes[1], "aci", "(b) ACI", COLORS["aci"]),
-        (axes[2], "rescp", "(c) ResCP", COLORS["rescp"]),
+        (axes[2], "aci_asym", "(c) ACI-asym", "#4D9221"),
+        (axes[3], "rescp", "(d) ResCP", COLORS["rescp"]),
     ]
 
     for ax, m, title_prefix, col in panels:
@@ -171,7 +182,7 @@ def make_fig_B():
         ax.set_yticks([70, 80, 90])
 
     axes[0].text(0.06, 96.8, "Setting change", fontsize=7.6, color="#111827", fontweight="bold", va="top")
-    axes[2].set_xlabel("Days from control setting change")
+    axes[3].set_xlabel("Days from control setting change")
 
     handles = [
         Line2D([0], [0], color="#1F2937", lw=1.1, label="Actual 1-h max RH"),

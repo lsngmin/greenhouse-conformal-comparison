@@ -157,6 +157,5 @@ dependencies:
       - typing-inspection==0.4.4
       - tzdata==2026.5
       - urllib3==2.8.0
-      - xlstm==2.0.6
       - xxhash==4.0.2
       - yarl==1.25.1

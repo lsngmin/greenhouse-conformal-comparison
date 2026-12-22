@@ -262,7 +262,6 @@ def run_opp_job(args):
     ts, y, lo, hi = replay_spci_fast(df, target, pd.Timestamp(cond["evaluation_start"]))
     p_all = df.loc[df.ts >= pd.Timestamp(cond["evaluation_start"]), "p_" + target].to_numpy(dtype=float)
     periods = {
-        "first_24h": (ts >= cts) & (ts < cts + pd.Timedelta(hours=24)),
         "first_7d": (ts >= cts) & (ts < cts + pd.Timedelta(days=7)),
         "next_21d": (ts >= cts + pd.Timedelta(days=7)) & (ts < cts + pd.Timedelta(days=28)),
     }

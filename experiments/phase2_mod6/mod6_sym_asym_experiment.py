@@ -260,23 +260,6 @@ def select_mod6_params(tune_df):
     return selected
 
 
-def eval_measured_worker(args):
-    torch.set_num_threads(1)
-    source, model, seed, target, params = args
-    df, _, first, _ = original(source, model, seed)
-    specs = [
-        {"name": "swcp_sym", "kind": "swcp_sym"},
-        {"name": "aci_asym", "kind": "aci_asym", "gamma": params["gamma"]},
-        {"name": "nexcp_asym", "kind": "nexcp_asym", "lambda": params["lambda"]},
-        {"name": "rescp_sym", "kind": "rescp_sym", "temperature": params["temperature"]},
-    ]
-    frame = replay_mod6(df, target, first, specs)
-    y = frame["y"].to_numpy()
-    rows = []
-    for s in specs:
-        m = eval_metrics(y, frame[s["name"] + "_lo"], frame[s["name"] + "_hi"])
-        rows.append({"dataset": source, "model": model, "seed": f"seed{seed}", "target": target, "method": s["name"], **m})
-    return rows
 
 
 def eval_sim_worker(args):
@@ -297,7 +280,6 @@ def eval_sim_worker(args):
     frame = replay_mod6(df, target, first, specs)
     ts = pd.to_datetime(frame["ts"])
     periods = {
-        "first_24h": (ts >= cts) & (ts < cts + pd.Timedelta(hours=24)),
         "first_7d": (ts >= cts) & (ts < cts + pd.Timedelta(days=7)),
         "next_21d": (ts >= cts + pd.Timedelta(days=7)) & (ts < cts + pd.Timedelta(days=28)),
     }
@@ -319,11 +301,6 @@ def main():
     t0 = time.time()
     # 1. Tuning jobs
     tune_jobs = []
-    for source in ["kangwon", "agc1_ref"]:
-        for model in MODELS:
-            for seed in range(5):
-                for target in ["T", "RH"]:
-                    tune_jobs.append((source, model, seed, target))
     for model in ["lgbm", "gru"]:
         for seed in range(5):
             for target in ["T", "RH"]:
@@ -346,23 +323,6 @@ def main():
         if k[0] == "sim_baseline":
             print(f"  {k}: {v}", flush=True)
 
-    # 2. Measured evaluation
-    t1 = time.time()
-    m_jobs = []
-    for source in ["kangwon", "agc1_ref"]:
-        for model in MODELS:
-            for seed in range(5):
-                for target in ["T", "RH"]:
-                    m_jobs.append((source, model, seed, target, selected[(source, model, target)]))
-    print(f"Running {len(m_jobs)} measured evaluation jobs...", flush=True)
-    m_rows = []
-    with ProcessPoolExecutor(max_workers=8) as ex:
-        for f in as_completed([ex.submit(eval_measured_worker, j) for j in m_jobs]):
-            m_rows.extend(f.result())
-    df_m = pd.DataFrame(m_rows)
-    df_m.to_csv(OUT / "mod6_measured_per_run.csv", index=False)
-    print(f"Measured eval done in {time.time() - t1:.1f}s.", flush=True)
-
     # 3. Simulation evaluation (36 change conditions)
     t2 = time.time()
     conds = json.loads((BASE / "conditions.json").read_text())
@@ -383,19 +343,7 @@ def main():
     print(f"Simulation eval done in {time.time() - t2:.1f}s. Total: {time.time() - t0:.1f}s.", flush=True)
 
     # 4. Combine with original methods for side-by-side comparison
-    orig_m = pd.read_csv(str(data_path('additional', 'phase1/mod8_measured_per_run.csv')))
-    orig_m = orig_m[orig_m["method"].isin(["swcp", "aci", "nexcp", "rescp"])].copy()
-    orig_m = orig_m.rename(columns={"cov_all": "cov_pct", "width_finite_mean": "width", "is_finite_mean": "interval_score"})
-    df_m["cov_pct"] = df_m["coverage"] * 100.0
-    comb_m = pd.concat([
-        orig_m[["dataset", "target", "method", "cov_pct", "width", "interval_score"]],
-        df_m[["dataset", "target", "method", "cov_pct", "width", "interval_score"]],
-    ], ignore_index=True)
     order_m = ["swcp_sym", "swcp", "aci", "aci_asym", "nexcp", "nexcp_asym", "rescp_sym", "rescp"]
-    comb_m["method"] = pd.Categorical(comb_m["method"], categories=order_m, ordered=True)
-    sum_m = comb_m.groupby(["dataset", "target", "method"], observed=True)[["cov_pct", "width", "interval_score"]].mean().reset_index()
-    sum_m.to_csv(OUT / "mod6_measured_comparison.csv", index=False)
-
     orig_s = pd.read_csv(str(data_path('additional', 'phase1/mod8_sim_per_run.csv')))
     orig_s = orig_s[orig_s["method"].isin(["swcp", "aci", "nexcp", "rescp"])].copy()
     orig_s = orig_s.rename(columns={"cov_all": "cov_pct", "width_finite_mean": "width", "is_finite_mean": "interval_score"})
@@ -412,18 +360,9 @@ def main():
     sum_s_yr = comb_s.groupby(["year", "target", "period", "method"], observed=True)[["cov_pct", "width", "interval_score"]].mean().reset_index()
     sum_s_yr.to_csv(OUT / "mod6_sim_comparison_by_year.csv", index=False)
 
-    print("\n=== MOD 6: MEASURED SYM vs ASYM COMPARISON ===")
-    print(sum_m.round(2).to_string(index=False))
     print("\n=== MOD 6: SIMULATION SYM vs ASYM COMPARISON (2011+2012 Combined) ===")
     print(sum_s.round(2).to_string(index=False))
 
-    # Also print first_24h for new variants
-    sum_24 = df_s[df_s["period"] == "first_24h"].groupby(["target", "method"], sort=False)[["cov_pct", "width", "interval_score", "lower_miss", "upper_miss"]].mean().reset_index()
-    sum_24["lower_miss"] *= 100.0
-    sum_24["upper_miss"] *= 100.0
-    sum_24.to_csv(OUT / "mod6_sim_first24h_new.csv", index=False)
-    print("\n=== MOD 6: NEW VARIANTS FIRST 24H ===")
-    print(sum_24.round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

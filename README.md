@@ -29,7 +29,7 @@ This study compares six conformal prediction methods on fixed LightGBM and GRU f
 | Main evaluation periods | First 7 days and subsequent 21 days after a change |
 | Main metrics | Empirical coverage, interval width, and interval score |
 
-The interval-shape comparisons include SWCP-sym, ResCP-sym, time-decay CP-asym, and ACI-asym. Opposite-direction comparisons also include ACI-asym. Supplementary results cover buffer size, cumulative early evaluation windows, and separate results for each predictor.
+The interval-shape comparisons include SWCP-sym, ResCP-sym, time-decay CP-asym, and ACI-asym. Opposite-direction comparisons also include ACI-asym. Supplementary results cover buffer size, cumulative early evaluation windows, and separate results for each predictor. The exact release scope is recorded in [paper_scope.json](experiments/paper_scope.json); preprocessing inputs and training artifacts needed for these experiments are included.
 
 ## Getting started
 
@@ -44,7 +44,7 @@ The submodules pin the versions of ResCP and GreenLight-Gym used by the experime
 
 ### 2. Set up the environment
 
-The environment files record the original Linux Conda environments. Forecasting and calibration use `rescp`; trajectory generation uses `glgym`.
+The environment files record the Linux Conda environments used for the experiments, with the unused xLSTM package removed. Forecasting and calibration use `rescp`; trajectory generation uses `glgym`.
 
 ```bash
 conda env create -f environment_rescp.yml
@@ -74,6 +74,7 @@ The package contains processed inputs, saved point forecasts, prediction interva
 
 ```bash
 conda activate rescp
+python experiments/verify_scope.py
 python experiments/verify_release.py
 ```
 

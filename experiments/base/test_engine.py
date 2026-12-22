@@ -24,7 +24,7 @@ rng=np.random.default_rng(738)
 ts=pd.date_range('2011-10-19',periods=460,freq='10min').delete([55,56,57,201,202,309])
 d=pd.DataFrame(dict(ts=ts,p_T=np.sin(np.arange(len(ts))/9)))
 d['y_T']=d.p_T+rng.normal(size=len(d))
-specs=specs_from_params(dict(gamma=.01,**{'lambda':.99},temperature=.3),True)
+specs=specs_from_params(dict(gamma=.01,**{'lambda':.99},temperature=.3))
 start=ts[90]
 base,diag,audit,_=replay(d,'T',start,specs,True,ts[270])
 for cutoff in [ts[91],ts[202],ts[320]]:
@@ -42,7 +42,7 @@ for cut in [94,205,315]:
     check('snapshot_contains_pending_'+str(cut),len(restored.pending)>0)
     check('snapshot_bounds_equal_'+str(cut),base.equals(resumed))
     check('snapshot_diagnostics_equal_'+str(cut),diag.equals(rd))
-    check('snapshot_all_rng_states_'+str(cut),len(restored.generators)==4)
+    check('snapshot_all_rng_states_'+str(cut),len(restored.generators)==1)
 
 # Independent literal translation of author R update, at zero delay.
 a=np.full(8,.1);w=np.full(8,1/8);ra=a.copy();rw=np.ones(8)

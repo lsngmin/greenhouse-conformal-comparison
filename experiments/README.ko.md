@@ -7,6 +7,7 @@
 ## 결과 및 동작 검증
 
 ```bash
+python experiments/verify_scope.py
 python experiments/verify_release.py
 python experiments/base/test_engine.py
 python experiments/base/test_production.py
@@ -21,6 +22,7 @@ python experiments/phase2_mod3/mod3_spci_experiment.py
 python experiments/phase2_mod6/mod6_sym_asym_experiment.py
 python experiments/phase3_mod12/mod12_opposite_eval.py
 python experiments/extra/run_spci_complete.py
+python experiments/phase2_mod11/mod11_sensitivity_experiment.py
 python experiments/extra/check_aci_asym_sensitivity.py
 ```
 
@@ -30,10 +32,10 @@ SPCI를 제외한 기본 다섯 방법은 `base/worker.py`에서 `tune`, `foreca
 
 ## 그림 파일과 작성 코드
 
-데이터 패키지의 PDF 6개는 최종 논문 소스에 포함된 그림과 동일합니다. 참고용 그래프 작성 코드는 ACI-asym이 포함된 최종 그림 5의 구성보다 앞선 버전입니다. 따라서 이 코드만으로 모든 최종 그림을 똑같이 생성하지는 않습니다. 그림 1–3은 연구 과정과 절차를 설명하는 개념도입니다.
+데이터 패키지의 PDF 6개는 최종 논문 소스에 포함된 그림과 동일합니다. 그래프 작성 코드에는 ACI-asym을 포함한 그림 5의 네 방법이 들어 있습니다. 같은 결과로 그래프를 생성하지만 PDF 배치와 글꼴은 제출본과 다를 수 있습니다. 그림 1–3은 연구 과정과 절차를 설명하는 개념도입니다.
 
 ## 결과 파일의 범위
 
 `reported_tables/index.json`에는 최종 표 18개의 LaTeX 라벨이 기록되어 있습니다. 표 파일은 원고에서 추출한 내용입니다. `tables_data/`에는 대조에 사용한 요약 결과와 SPCI 추가 결과가 있으며, 세부 결과는 `base/analysis/`, `additional/`, `extra/`, `spci_complete/`에 있습니다. 데이터 패키지에는 파일 목록과 해시도 포함됩니다. 일부 ACI-asym 민감도 결과는 실행별 기록 대신 요약 CSV로 보관되어 있으며 생성 코드도 포함되어 있습니다.
 
-일부 스크립트에는 최종 논문에서 보고하지 않은 탐색 실험도 남아 있습니다. 최종 연구의 범위는 저장소 소개와 논문의 해당 결과표를 기준으로 합니다. 전체 모델 재학습과 전체 시뮬레이션 재실행은 이번 배포 파일 점검에 포함되지 않았습니다.
+`paper_scope.json`에 실험과 논문 표의 대응 관계를 정리했습니다. 가중 요소 제거, 회복 시간, 목표 포함률 변경, 리저버 난수 시드 반복과 LightGBM 및 GRU 이외의 예측기는 배포본에서 제외했습니다. 부록의 버퍼 비교는 SWCP, ACI-asym, ResCP를, 초기 시간대 비교는 SWCP, ACI, ACI-asym, ResCP를 포함합니다. 전체 모델 재학습과 전체 시뮬레이션 재실행은 이번 배포 파일 점검에 포함되지 않았습니다.
