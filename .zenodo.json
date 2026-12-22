@@ -1,0 +1,33 @@
+{
+  "title": "Code for Conformal Prediction under Greenhouse Operational Changes: A Comparative Study of Interval Calibration",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Lee, SeungMin",
+      "affiliation": "Department of Smart City, Catholic Kwandong University",
+      "orcid": "0009-0004-3054-4196"
+    },
+    {
+      "name": "Jeong, YiNa",
+      "affiliation": "Department of Computer Engineering, Seoul Theological University",
+      "orcid": "0009-0007-6887-5013"
+    }
+  ],
+  "version": "2.0.0",
+  "description": "Companion code for the final submission manuscript. Compares SWCP, ACI, time-decay CP, DtACI, ResCP, and SPCI using fixed LightGBM and GRU predictors, measured greenhouse data, and 72 paired bidirectional control-change scenarios with 60-minute residual confirmation. Includes interval-shape comparisons and the reported supplementary analyses.",
+  "keywords": [
+    "conformal prediction",
+    "greenhouse",
+    "interval calibration",
+    "distribution shift",
+    "LightGBM",
+    "GRU"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/lsngmin/greenhouse-conformal-comparison",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

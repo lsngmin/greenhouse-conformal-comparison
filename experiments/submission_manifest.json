@@ -1,0 +1,126 @@
+{
+  "title": "Conformal Prediction under Greenhouse Operational Changes: A Comparative Study of Interval Calibration",
+  "authors": [
+    "SeungMin Lee",
+    "YiNa Jeong"
+  ],
+  "submission_zip_sha256": "445f08e598c94bbd8aff3482ddea9b7b309fe15b19f21b60f99dcd2216256cc2",
+  "tables": [
+    {
+      "number": 1,
+      "label": "tab:dataset_variables",
+      "file": "reported_tables/table_01_tab_dataset_variables.tex"
+    },
+    {
+      "number": 2,
+      "label": "tab:method_overview",
+      "file": "reported_tables/table_02_tab_method_overview.tex"
+    },
+    {
+      "number": 3,
+      "label": "tab:calibrator_settings",
+      "file": "reported_tables/table_03_tab_calibrator_settings.tex"
+    },
+    {
+      "number": 4,
+      "label": "tab:measured_split",
+      "file": "reported_tables/table_04_tab_measured_split.tex"
+    },
+    {
+      "number": 5,
+      "label": "tab:setting_changes",
+      "file": "reported_tables/table_05_tab_setting_changes.tex"
+    },
+    {
+      "number": 6,
+      "label": "tab:measured_rmse",
+      "file": "reported_tables/table_06_tab_measured_rmse.tex"
+    },
+    {
+      "number": 7,
+      "label": "tab:measured_calibration",
+      "file": "reported_tables/table_07_tab_measured_calibration.tex"
+    },
+    {
+      "number": 8,
+      "label": "tab:results-simulation",
+      "file": "reported_tables/table_08_tab_results-simulation.tex"
+    },
+    {
+      "number": 9,
+      "label": "tab:results-symmetry",
+      "file": "reported_tables/table_09_tab_results-symmetry.tex"
+    },
+    {
+      "number": 10,
+      "label": "tab:results-opposite",
+      "file": "reported_tables/table_10_tab_results-opposite.tex"
+    },
+    {
+      "number": 11,
+      "label": "tab:paired-delta",
+      "file": "reported_tables/table_11_tab_paired-delta.tex"
+    },
+    {
+      "number": 12,
+      "label": "tab:selection-guide",
+      "file": "reported_tables/table_12_tab_selection-guide.tex"
+    },
+    {
+      "number": 13,
+      "label": "tab:all_selected_calibration",
+      "file": "reported_tables/table_13_tab_all_selected_calibration.tex"
+    },
+    {
+      "number": 14,
+      "label": "tab:variant_selected_calibration",
+      "file": "reported_tables/table_14_tab_variant_selected_calibration.tex"
+    },
+    {
+      "number": 15,
+      "label": "tab:predictor-settings-all",
+      "file": "reported_tables/table_15_tab_predictor-settings-all.tex"
+    },
+    {
+      "number": 16,
+      "label": "tab:buffer-sensitivity",
+      "file": "reported_tables/table_16_tab_buffer-sensitivity.tex"
+    },
+    {
+      "number": 17,
+      "label": "tab:early-windows",
+      "file": "reported_tables/table_17_tab_early-windows.tex"
+    },
+    {
+      "number": 18,
+      "label": "tab:predictor-stratified",
+      "file": "reported_tables/table_18_tab_predictor-stratified.tex"
+    }
+  ],
+  "figures": [
+    {
+      "file": "lee1.pdf",
+      "sha256": "0c9ab752af02130c5692382562b5d76b432663f64959cf2d8205e54695a09fd1"
+    },
+    {
+      "file": "lee2.pdf",
+      "sha256": "0ad487c7fc330b4a49beacdfe776ec8f8221f70ddf60af7b07d0eaa568c8de5f"
+    },
+    {
+      "file": "lee3.pdf",
+      "sha256": "11bcadb76561853fc2cf6221b00ec7ca084490b5cfe096e269e718ca8b197910"
+    },
+    {
+      "file": "lee4.pdf",
+      "sha256": "f2e0ddaf8965a4938bde38768d5e429971f7883c2f797de3cb33d11dda35cd84"
+    },
+    {
+      "file": "lee5.pdf",
+      "sha256": "df15ad8b4a4b9f55382271437c64559639f5c70c51bbf332db54d0b080e201d7"
+    },
+    {
+      "file": "lee6.pdf",
+      "sha256": "1df077efaca33452ab02a4c824478e652f009a1269651be5851e950c6986c3ad"
+    }
+  ]
+}

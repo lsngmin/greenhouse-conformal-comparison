@@ -1,0 +1,10 @@
+[
+  {
+    "path": "third_party/GreenLight-Gym",
+    "commit": "2d3febb1ea002b24b452e32293e990beb78d3ce1"
+  },
+  {
+    "path": "third_party/reservoir-conformal-prediction",
+    "commit": "1d8e560b77890ee1fc7acad591d33b7b3e4b694f"
+  }
+]
