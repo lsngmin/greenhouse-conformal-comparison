@@ -1,60 +1,114 @@
-# greenhouse-conformal-comparison
+# Greenhouse Conformal Comparison
 
-Code accompanying **Conformal Prediction under Greenhouse Operational Changes: A Comparative Study of Interval Calibration**, by **SeungMin Lee and YiNa Jeong**.
+**English** | [한국어](README.ko.md)
 
-This release follows the authors' final submission source (`rescp_latex_submission.zip`). The study compares **SWCP, ACI, time-decay CP, DtACI, ResCP, and SPCI** on fixed **LightGBM and GRU** point forecasts of next-hour maximum temperature and relative humidity. Residuals become available 60 minutes after issuance. Evaluation uses Korean and Dutch measured data and 72 paired control-change scenarios: 36 default-direction and 36 opposite-direction cases. Opposite-direction comparisons also include ACI-asym.
+Companion code for **Conformal Prediction under Greenhouse Operational Changes: A Comparative Study of Interval Calibration**.
 
-The main comparisons use the first 7 days and subsequent 21 days. The final manuscript also includes buffer-size sensitivity, cumulative early-window analysis, and predictor-stratified results in its appendices. It does not use recovery time as an outcome.
+**SeungMin Lee · YiNa Jeong**
 
-## Current release
+[Code archive](https://doi.org/10.5281/zenodo.23754280) · [Data archive](https://doi.org/10.5281/zenodo.23754795) · [Experiment guide](experiments/README.md) · [License](LICENSE)
 
-This repository contains the final comparative study. It starts with a new history, separate from the earlier ResCP-focused repository.
+## Overview
 
-| Location | Final-study contents |
+Heating and ventilation changes can shift the errors of greenhouse forecasting models. Prediction intervals must adapt to these changes, but new errors are only available once the forecast horizon has elapsed.
+
+This study compares six conformal prediction methods on fixed LightGBM and GRU forecasts of **next-hour maximum temperature and relative humidity**. It examines how well each method covers the observed values and how wide its intervals become immediately after a control change and during the following weeks. Additional comparisons examine how method rankings change when symmetric and asymmetric interval constructions are used.
+
+## Study design
+
+| Component | Setting |
 |---|---|
-| `experiments/base/` | Delayed calibration engine, forecasting/calibration worker, calendar adapter, paired simulation generator, bootstrap routines, and existing correctness checks |
-| `experiments/phase2_mod3/` | SPCI on measured data and default-direction scenarios |
-| `experiments/phase2_mod6/` | Symmetric/asymmetric variants and their parameter selection |
-| `experiments/phase2_mod11/` | Buffer-size and target-coverage sensitivity source |
-| `experiments/phase3_mod12/` | Opposite-direction simulation and evaluation |
-| `experiments/extra/` | SPCI opposite-direction/bootstrap completion and ACI-asym buffer/early-window analyses |
-| `experiments/forecasting/` | Original predictor-loading and training dependencies; the final paper uses `lgbm` and `gru` only |
-| `experiments/figures/` | Reference plotting source; exact submitted figures are `figures/lee1.pdf` through `lee6.pdf` in the data package |
-| `experiments/verify_release.py` | Checks packaged manuscript dependencies, reported table index, and published result aggregates |
+| Predictors | LightGBM and GRU, fixed during evaluation |
+| Calibration methods | SWCP, ACI, time-decay CP, DtACI, ResCP, SPCI |
+| Inputs | Nine variables over six observations at 10-minute intervals |
+| Targets | Maximum temperature and maximum relative humidity over the next hour |
+| Error availability | 60 minutes after forecast issuance |
+| Measured data | Korean paprika greenhouse and Dutch cucumber greenhouse |
+| Simulation | GreenLight-Gym; 2010 for training and selection, 2011–2012 for evaluation |
+| Control changes | 72 scenarios: 36 default-direction and 36 opposite-direction changes, paired with maintained settings |
+| Main evaluation periods | First 7 days and subsequent 21 days after a change |
+| Main metrics | Empirical coverage, interval width, and interval score |
 
-The adaptation changes filesystem locations rather than calibration equations. Historical scripts may contain exploratory methods not reported in the final manuscript. Their presence does not expand the paper's evaluated method list.
+The interval-shape comparisons include SWCP-sym, ResCP-sym, time-decay CP-asym, and ACI-asym. Opposite-direction comparisons also include ACI-asym. Supplementary results cover buffer size, cumulative early evaluation windows, and separate results for each predictor.
 
-## Data and archive identifiers
+## Getting started
 
-- [Code archive](https://doi.org/10.5281/zenodo.23754280)
-- [Data and results archive](https://doi.org/10.5281/zenodo.23754795)
+### 1. Clone the repository
 
-These are version-independent DOI links. The final-submission data package is named `greenhouse_conformal_data_v2.zip`; confirm that this file is listed in the archive before using it with this release. An older archive describes the earlier study and does not contain all of these experiments.
+```bash
+git clone --recurse-submodules https://github.com/lsngmin/greenhouse-conformal-comparison.git
+cd greenhouse-conformal-comparison
+```
 
-Extract the final data package beside the repository, then set:
+The submodules pin the versions of ResCP and GreenLight-Gym used by the experiment sources.
+
+### 2. Set up the environment
+
+The environment files record the original Linux Conda environments. Forecasting and calibration use `rescp`; trajectory generation uses `glgym`.
+
+```bash
+conda env create -f environment_rescp.yml
+conda activate rescp
+```
+
+For simulation runs:
+
+```bash
+conda env create -f environment_glgym.yml
+conda activate glgym
+```
+
+### 3. Prepare the data
+
+Use `greenhouse_conformal_data_v2.zip` from the [data archive](https://doi.org/10.5281/zenodo.23754795). This DOI covers all archive versions; if the named ZIP is not listed, the matching data release has not yet been published there.
+
+Extract the ZIP and set the path to its `data_archive` directory:
 
 ```bash
 export RESCP_DATA_ROOT=/absolute/path/to/data_archive
 ```
 
-The data root contains `base/`, `additional/`, `spci_complete/`, `extra/`, `cp/`, `tables_data/`, `reported_tables/`, and `figures/`. The reported LaTeX tables are verbatim extracts of the submitted manuscript, not independently recomputed results. Source CSVs and code are supplied separately for checking them.
+The package contains processed inputs, saved point forecasts, prediction intervals, simulation trajectories, result CSVs, and manuscript figures. Saved forecasts allow calibration experiments to run without retraining the predictors.
 
-## Environment and execution
-
-The existing `environment_rescp.yml` and `environment_glgym.yml` describe the original forecasting/calibration and simulation environments. Initialize the pinned dependencies:
+### 4. Check the packaged results
 
 ```bash
-git submodule update --init third_party/reservoir-conformal-prediction third_party/GreenLight-Gym
+conda activate rescp
+python experiments/verify_release.py
 ```
 
-The final sources use paths relative to the repository and `RESCP_DATA_ROOT`. Read [`experiments/README.md`](experiments/README.md) before running a stage. The archive includes saved forecasts so that calibration can be reproduced without retraining predictors or regenerating trajectories. Full training and all simulation runs were not repeated as part of this release packaging.
+The verification script checks **904 numerical entries in Tables 7–10 and 16–18** against the archived CSVs and checks the six figure files against their recorded hashes. It does not independently recompute every table in the manuscript.
 
-## Source datasets
+See the [experiment guide](experiments/README.md) for calibration runs, simulation entry points, and correctness checks. Experiment scripts write results under `RESCP_DATA_ROOT`; use a working copy of the data to preserve the downloaded outputs.
 
-- Korean paprika greenhouse: Mendeley Data, [10.17632/mwg293k2r9.2](https://doi.org/10.17632/mwg293k2r9.2), measured columns; external temperature, relative humidity, and wind speed are aligned to KMA ASOS station 211.
-- Dutch cucumber greenhouse: Autonomous Greenhouse Challenge Reference compartment, [10.4121/uuid:e4987a7b-04dd-4c89-9b18-883aad30ba9a](https://doi.org/10.4121/uuid:e4987a7b-04dd-4c89-9b18-883aad30ba9a).
-- Simulation: GreenLight-Gym, Amsterdam 2010 for training/selection and 2011–2012 for evaluation.
+## Repository structure
+
+| Path | Contents |
+|---|---|
+| `preprocess/` | Measured-data preprocessing and target construction |
+| `experiments/forecasting/` | Predictor training and loading |
+| `experiments/base/` | Delayed calibration, paired simulation, evaluation, and correctness checks |
+| `experiments/phase2_mod3/` | SPCI for measured data and default-direction changes |
+| `experiments/phase2_mod6/` | Symmetric and asymmetric interval comparisons |
+| `experiments/phase2_mod11/` | Sensitivity-analysis source |
+| `experiments/phase3_mod12/` | Opposite-direction simulation and evaluation |
+| `experiments/extra/` | Additional SPCI and ACI-asym analyses |
+| `experiments/figures/` | Reference plotting source |
+| `experiments/simulation/`, `simulation/configs/` | Simulation helpers and settings |
+| `third_party/` | Pinned external dependencies |
+
+Exact manuscript figures are included in the data package as `figures/lee1.pdf` through `lee6.pdf`. Details on figure generation and the scope of the archived outputs are in the [experiment guide](experiments/README.md).
+
+## Source data
+
+- **Korea:** paprika greenhouse measurements from [Mendeley Data](https://doi.org/10.17632/mwg293k2r9.2). External temperature, relative humidity, and wind speed are aligned with KMA ASOS station 211.
+- **Netherlands:** cucumber greenhouse measurements from the Reference compartment of the [Autonomous Greenhouse Challenge](https://doi.org/10.4121/uuid:e4987a7b-04dd-4c89-9b18-883aad30ba9a).
+- **Simulation:** [GreenLight-Gym](https://github.com/BartvLaatum/GreenLight-Gym2), using Amsterdam weather data.
+
+## Citation
+
+If you use this repository, please cite the accompanying study and the specific code and data archive versions used. Author and software citation metadata are provided in [CITATION.cff](CITATION.cff). Please also acknowledge the original datasets and methods relevant to your work.
 
 ## License
 
-Code: AGPL-3.0-or-later, following the existing repository license. Third-party software and datasets retain their own licenses. The accompanying manuscript is identified for citation; no publication or acceptance status is asserted here.
+Project code is distributed under **AGPL-3.0-or-later**. See [LICENSE](LICENSE). ResCP retains its MIT license, and GreenLight-Gym retains its AGPL-3.0-or-later license. Third-party software and datasets remain subject to their respective licenses.

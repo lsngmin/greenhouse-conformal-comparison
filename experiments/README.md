@@ -1,5 +1,7 @@
 # Final-submission experiment sources
 
+**English** | [한국어](README.ko.md) · [Repository overview](../README.md)
+
 Set `RESCP_DATA_ROOT` to the unpacked `data_archive` directory. Use the forecasting/calibration environment for all commands below except simulation, which requires the GreenLight-Gym environment.
 
 ## Verify the package
@@ -33,3 +35,5 @@ The six PDFs in the data archive are copied byte-for-byte from the final submiss
 ## Result provenance
 
 `reported_tables/index.json` identifies the 18 submitted tables by their LaTeX labels. `tables_data/` contains earlier verified aggregates and SPCI additions. The full source summaries and per-run results are retained in `base/analysis/`, `additional/`, `extra/`, and `spci_complete/`. A manifest accompanies the data package. Some supplementary ACI-asym sensitivity outputs were saved as aggregate CSVs rather than per-run records; their generating source is included.
+
+Some scripts retain exploratory settings that are not reported in the final manuscript. Use the repository overview and the corresponding manuscript tables to identify the study scope. Full predictor retraining and all simulation runs were not repeated as part of release packaging.

@@ -3,4 +3,4 @@
     url = https://github.com/RobertoNeglia/reservoir-conformal-prediction.git
 [submodule "third_party/GreenLight-Gym"]
     path = third_party/GreenLight-Gym
-    url = https://github.com/BartvLaatum/GreenLight-Gym.git
+    url = https://github.com/BartvLaatum/GreenLight-Gym2.git
